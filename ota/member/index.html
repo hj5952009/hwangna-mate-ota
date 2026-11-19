@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self' data: blob: https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com https://hnm-relay.hj5952.workers.dev"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self' data: blob: https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://hnm-relay.hj5952.workers.dev"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif;background:#F1F3F0}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>
 // 안드로이드 앱 연결부: claude.ai에서 쓰던 기능(이미지 저장·동기화 메시지·복사·링크)을 앱 기능으로 바꿔 준다
@@ -238,6 +238,7 @@ input[data-cal]{cursor:pointer;padding-right:34px}
 .pp-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pp-h b{font-size:17px}
 .pp-r{display:grid;grid-template-columns:52px 1fr auto auto;gap:6px;align-items:center;font-size:13.5px}
 .pp-r span{color:var(--muted);font-size:12px}.pp-r b{font-weight:500;overflow-wrap:anywhere}
+.list.cp-list .pp-r{grid-template-columns:minmax(0,1fr) fit-content(45%);gap:10px}.list.cp-list .pp-r b{overflow-wrap:break-word;word-break:keep-all;text-align:right}
 .pp-hide{cursor:pointer;text-decoration:underline dotted}
 .pp-acts{display:flex;flex-direction:column;gap:2px;border-top:1px dashed var(--line);padding-top:6px}
 .pp-acts span{color:var(--muted);font-size:12px}.pp-acts small{font-size:12.5px}
@@ -568,7 +569,8 @@ html.ios #view-write,html.ios #view-rec{max-width:760px;margin-inline:auto}
       <p class="note" style="margin:0">내 기사는 나에게 오지 않게 섞고, 발표 순서도 함께 정해요.</p>
       <div id="spPlanBox" hidden>
         <ol class="sp-plan" id="spPlan"></ol>
-        <div class="actions" style="grid-column:auto;margin:8px 0 0"><button class="btn sm" id="spPlanCopy">카톡에 붙여넣을 글 복사</button></div>
+        <div class="actions" style="grid-column:auto;margin:8px 0 0"><button class="btn sm primary" id="spSend" hidden>조원 앱에 발표 시간 보내기</button><button class="btn sm" id="spPlanCopy">카톡에 붙여넣을 글 복사</button></div>
+        <p class="note" id="spSendNote" style="margin:6px 0 0" hidden></p>
       </div>
       <div class="sp-timer" id="spTimer" data-ph="idle">
         <div class="sp-who" id="spWho"></div>
@@ -583,7 +585,7 @@ html.ios #view-write,html.ios #view-rec{max-width:760px;margin-inline:auto}
           <button class="btn" id="spCancel" hidden>취소</button>
         </div>
       </div>
-      <p class="note" style="margin:0">읽기 5분이 끝나면 소리·진동으로, 발표 중엔 2:15(통과 구간)·2:45(넘음)에 진동으로 알려요. 내 발표 시간은 아래 평가양식에 자동으로 들어가요.</p>
+      <p class="note" style="margin:0">읽기 5분이 끝나면 소리·진동으로, 발표 중엔 2:15(통과 구간)·2:45(넘음)에 진동으로 알려요. 내 발표 시간은 아래 평가양식에 자동으로 들어가요. 다 재고 '조원 앱에 발표 시간 보내기'를 누르면 조원들 평가양식에도 각자 시간이 들어가요.</p>
     </div>
     <div class="panel">
       <h3>스피치 스터디 개인 업로드 평가양식</h3>
@@ -597,6 +599,7 @@ html.ios #view-write,html.ios #view-rec{max-width:760px;margin-inline:auto}
         <label class="f">발표 시간 (분:초)<input type="text" id="spD2"></label>
       </div>
       <p class="note" id="spFineNote"></p>
+      <p class="note" id="spFormNote" hidden></p>
       <label class="f">행동 피드백 (한 줄에 하나)<textarea id="spAct"></textarea></label>
       <label class="f">내용 피드백<textarea id="spCon"></textarea></label>
       <label class="f">발표 피드백<textarea id="spPre"></textarea></label>
@@ -826,6 +829,7 @@ html.ios #view-write,html.ios #view-rec{max-width:760px;margin-inline:auto}
       <p class="note">기수·이름은 평가표 '평가자'·스피치 글 제목·시행 댓글에 들어가요. 입회일을 넣으면 위쪽에 '황나 ○일째'가 보여요.</p>
       <div class="me-app app-only" hidden><p class="note app-only" id="appVer" hidden></p><span id="apkBox" hidden><button class="btn sm" id="apkCheck">업데이트 확인</button></span></div>
       <div id="webBox" class="web-box" hidden></div>
+      <div id="cloudBox" class="me-grp" hidden></div>
       <details class="me-more"><summary>기록 백업 · 고급 설정</summary>
         <div class="me-grp"><b>기록 백업</b>
           <div class="actions" style="grid-column:auto;margin:0"><button class="btn sm" id="bkExport">기록 내보내기</button><label class="btn sm">기록 불러오기<input type="file" id="bkImport" accept=".json,application/json" hidden></label></div>
@@ -851,6 +855,428 @@ html.ios #view-write,html.ios #view-rec{max-width:760px;margin-inline:auto}
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<script>// 황나 메이트 기록 이어 쓰기 (PC 웹 · 안드로이드 · 아이폰) — window.HNMC
+// - Firebase SDK 없이 REST(fetch)만 쓴다: 회원 화면 CSP(바깥 스크립트 금지)를 지키고 용량을 늘리지 않으려고.
+// - 저장: Firestore mate/{uid}/data/{state|ai} = {json, stamps, at, dev}. 규칙은 본인 uid만 (firebase/firestore.rules)
+// - 병합: 기록을 항목(객체를 끝까지 펼친 값 하나)으로 나눠 항목마다 수정 시각을 남기고, 나중 것이 이긴다.
+//   id가 있는 배열(logs·extras)은 id별, AI 결과(hist·tests)는 at별, id 없는 객체 배열(주 기록 slots)은 자리(순번)별.
+//   지운 항목은 지운 시각을 90일 남겨 되살아나지 않게 (90일 넘게 안 맞춘 기기가 그사이 지운 것을 되살릴 수는 있음).
+//   새로 생긴 빈 기본값(''·false·0)은 '시각 모름(0)' → 다른 기기의 진짜 기록을 덮지 않음.
+//   처음 로그인한 기기의 기존 기록은 '시각 모름(0)' → 같은 항목이면 클라우드 쪽, 한쪽만 있거나 한쪽이 비어 있으면 있는 쪽.
+// - 이 파일은 build.py가 화면(src.html)의 CLOUDJS 자리표시에 넣는다. node에서도 불러 시험한다(tools/cloud_test.js).
+(function (root) {
+  'use strict';
+  var SEP = '\u001f';
+  var TOMB_DAYS = 90;
+  // 동기화하는 저장 키와 규칙 (PLAN.md ② 표와 같아야 함)
+  var STORES = {
+    // me.verified: 회원 확인은 기기마다 (웹은 동아리 암호가 바뀌면 0이 되는데 폰까지 로그인 화면이 뜨면 안 됨)
+    // hist: 기기마다 카페 자동 확인으로 다시 계산하는 지난 댓글 결과(시각 따라 바뀜) → 맞추면 기기끼리 서로 덮으며 오감
+    hnm2: { doc: 'state', exclude: ['consent', 'apkAsked', 'webTipDone', 'kvHide', 'updatedAt', 'me.verified', 'hist'], indexed: ['slots'] },
+    'hnm-ai': { doc: 'ai', exclude: [], arrays: { hist: { key: 'at', desc: true, max: 10 }, tests: { key: 'at', desc: true, max: 20 } } }
+  };
+
+  /* ---------------- 펼치기·합치기 (순수 함수) ---------------- */
+  var isObj = function (v) { return v !== null && typeof v === 'object' && !Array.isArray(v); };
+  var esc = function (k) { return /^[#~%]/.test(k) ? '~' + k : k; };
+  var unesc = function (k) { return k.charAt(0) === '~' ? k.slice(1) : k; };
+  function exSet(cfg) { // 'a.b' → 펼친 경로 표기
+    if (!cfg) return {};
+    if (!cfg._ex) { cfg._ex = {}; cfg.exclude.forEach(function (e) { cfg._ex[e.split('.').map(esc).join(SEP)] = e.split('.'); }); }
+    return cfg._ex;
+  }
+  function getIn(o, segs) { for (var i = 0; i < segs.length; i++) { if (!isObj(o)) return undefined; o = o[segs[i]]; } return o; }
+  function arrRule(cfg, path) { return cfg && cfg.arrays && cfg.arrays[path] || null; }
+  // 모든 원소가 객체이고 key 값이 서로 다르면 원소별로 펼친다
+  function keyedBy(arr, key) {
+    if (!arr.length) return false;
+    var seen = {};
+    for (var i = 0; i < arr.length; i++) {
+      var e = arr[i];
+      if (!isObj(e) || (typeof e[key] !== 'number' && typeof e[key] !== 'string')) return false;
+      var k = String(e[key]);
+      if (seen[k]) return false;
+      seen[k] = 1;
+    }
+    return true;
+  }
+  function flatten(v, cfg) {
+    var out = {}, ex = exSet(cfg);
+    (function walk(x, path, depth) {
+      if (isObj(x)) {
+        Object.keys(x).forEach(function (k) {
+          var np = path ? path + SEP + esc(k) : esc(k);
+          if (ex[np]) return;
+          walk(x[k], np, depth + 1);
+        });
+        return;
+      }
+      if (Array.isArray(x)) {
+        if (!x.length) return; // 빈 배열은 항목 없음 (기본값이 진짜 기록을 덮지 않게)
+        var rule = depth === 1 ? arrRule(cfg, path) : null;
+        var key = rule ? rule.key : 'id';
+        if (keyedBy(x, key)) {
+          x.forEach(function (e) { walk(e, path + SEP + '#' + String(e[key]), depth + 1); });
+          return;
+        }
+        // 자리별 배열(cfg.indexed 이름, 예: 주 기록의 발표 slots): 두 기기가 다른 발표를 고쳐도 둘 다 남음
+        // 이름으로만 정함 — id 배열(logs)이 지움·고침이 엇갈려 id 없는 조각이 생겨도 자리별로 바뀌지 않게
+        if (!rule && cfg && cfg.indexed && cfg.indexed.indexOf(unesc(path.split(SEP).pop())) >= 0 && x.every(isObj)) {
+          x.forEach(function (e, i) { walk(e, path + SEP + '%' + i, depth + 1); });
+          return;
+        }
+      }
+      if (x === undefined) return;
+      out[path] = JSON.stringify(x);
+    })(v, '', 0);
+    return out;
+  }
+  function unflatten(flat, cfg) {
+    var rootObj = {};
+    Object.keys(flat).forEach(function (p) {
+      var segs = p.split(SEP), o = rootObj;
+      for (var i = 0; i < segs.length - 1; i++) {
+        if (!isObj(o[segs[i]])) o[segs[i]] = {};
+        o = o[segs[i]];
+      }
+      o[segs[segs.length - 1]] = JSON.parse(flat[p]);
+    });
+    // '#' 키만 있는 객체 → 배열, '~' 이스케이프 풀기
+    function fix(x, path, depth) {
+      if (!isObj(x)) return x;
+      var ks = Object.keys(x);
+      if (ks.length && ks.every(function (k) { return k.charAt(0) === '%'; })) {
+        return ks.sort(function (a, b) { return +a.slice(1) - +b.slice(1); }).map(function (k) { return fix(x[k], path, depth + 1); });
+      }
+      if (ks.length && ks.every(function (k) { return k.charAt(0) === '#'; })) {
+        var rule = depth === 1 ? arrRule(cfg, path) : null;
+        var key = rule ? rule.key : 'id';
+        var arr = ks.map(function (k) { return fix(x[k], path, depth + 1); });
+        arr.sort(function (a, b) {
+          var x1 = a && a[key], y1 = b && b[key];
+          var c = (typeof x1 === 'number' && typeof y1 === 'number') ? x1 - y1 : String(x1).localeCompare(String(y1), undefined, { numeric: true });
+          return rule && rule.desc ? -c : c;
+        });
+        if (rule && rule.max) arr = arr.slice(0, rule.max);
+        return arr;
+      }
+      var o = {};
+      ks.forEach(function (k) { var uk = unesc(k); o[uk] = fix(x[k], path ? path + SEP + uk : uk, depth + 1); });
+      return o;
+    }
+    return fix(rootObj, '', 0);
+  }
+  function hash(s) { // FNV-1a 32비트 — 항목이 바뀌었는지만 본다
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; }
+    return h.toString(36);
+  }
+  var EMPTY = { '""': 1, 'null': 1, 'false': 1, '0': 1, '[]': 1, '{}': 1 };
+  // 메타 {h:{path:hash}, t:{path:시각}} 를 지금 기록에 맞춘다. fresh=처음 → 시각 0
+  function touch(meta, obj, cfg, now) {
+    var f = flatten(obj, cfg), changed = false, fresh = !meta || !meta.h;
+    meta = fresh ? { h: {}, t: {} } : meta;
+    Object.keys(f).forEach(function (p) {
+      var h = hash(f[p]);
+      if (meta.h[p] !== h) {
+        // 처음 보는 항목인데 빈 기본값('' · false · 0 …)이면 '고친 것'이 아니라 '새로 만든 칸' → 시각 0
+        var born = !(p in meta.h) && EMPTY[f[p]];
+        meta.h[p] = h; meta.t[p] = fresh || born ? (meta.t[p] && !born ? meta.t[p] : 0) : now; changed = true;
+      }
+    });
+    Object.keys(meta.h).forEach(function (p) {
+      if (!(p in f)) { delete meta.h[p]; meta.t[p] = now; changed = true; } // 지움 표시
+    });
+    var old = now - TOMB_DAYS * 864e5;
+    Object.keys(meta.t).forEach(function (p) { if (!(p in meta.h) && meta.t[p] < old) delete meta.t[p]; });
+    return { meta: meta, changed: changed || fresh };
+  }
+  // 빈 칸({}·[])은 항목이 없어 펼치면 사라진다 → 합친 뒤 양쪽에 있던 빈 칸을 되돌려 놓는다 (화면은 W.done 같은 칸이 있다고 보고 그림).
+  // 부모가 남아 있을 때만 → 지운 기록이 되살아나지 않음. id·at 배열은 원소끼리 맞춰 안쪽도
+  function noLeaves(v) { return Array.isArray(v) ? !v.length : isObj(v) && Object.keys(v).every(function (k) { return noLeaves(v[k]); }); }
+  function fillEmpty(src, dst) {
+    if (Array.isArray(src) && Array.isArray(dst)) {
+      var keyed = ['id', 'at'].some(function (key) {
+        if (!keyedBy(src, key) || !keyedBy(dst, key)) return false;
+        var by = {}; dst.forEach(function (e) { by[String(e[key])] = e; });
+        src.forEach(function (e) { if (by[String(e[key])]) fillEmpty(e, by[String(e[key])]); });
+        return true;
+      });
+      var noId = function (e) { return isObj(e) && !('id' in e); };
+      if (!keyed && src.every(noId) && dst.every(noId)) for (var i = 0; i < Math.min(src.length, dst.length); i++) fillEmpty(src[i], dst[i]);
+      return;
+    }
+    if (!isObj(src) || !isObj(dst)) return;
+    Object.keys(src).forEach(function (k) {
+      if (!(k in dst)) { if (noLeaves(src[k])) dst[k] = JSON.parse(JSON.stringify(src[k])); }
+      else fillEmpty(src[k], dst[k]);
+    });
+  }
+  // 이 기기(local, meta.t)와 클라우드(remote, rt)를 합친다
+  function merge(local, meta, remote, rt, cfg, now) {
+    var L = flatten(local || {}, cfg), R = flatten(remote || {}, cfg), lt = (meta && meta.t) || {};
+    rt = rt || {};
+    var paths = {}, out = {}, ot = {};
+    [L, R, lt, rt].forEach(function (m) { Object.keys(m).forEach(function (p) { paths[p] = 1; }); });
+    // 자리별 배열의 원소(발표 하나)는 '있다/없다'를 통째로: 한쪽에만 있으면 더 나중에 손댄 쪽을 따른다
+    // (한 기기가 지운 발표를 다른 기기가 나중에 고치면 조각만 남지 않고 고친 쪽 발표가 통째로 남음)
+    var side = {}, grp = {};
+    Object.keys(paths).forEach(function (p) {
+      var segs = p.split(SEP);
+      for (var i = 1; i < segs.length; i++) if (segs[i].charAt(0) === '%' && cfg && cfg.indexed && cfg.indexed.indexOf(unesc(segs[i - 1])) >= 0) {
+        var q = segs.slice(0, i + 1).join(SEP), g = grp[q] || (grp[q] = { l: 0, r: 0, tl: 0, tr: 0, ps: [] });
+        g.ps.push(p); if (p in L) g.l = 1; if (p in R) g.r = 1; g.tl = Math.max(g.tl, lt[p] || 0); g.tr = Math.max(g.tr, rt[p] || 0);
+        break;
+      }
+    });
+    Object.keys(grp).forEach(function (q) {
+      var g = grp[q]; if (g.l === g.r) return;
+      var keepL = g.l ? g.tl >= g.tr : g.tl > g.tr; // 있는 쪽이 같은 시각이면 남김
+      g.ps.forEach(function (p) { side[p] = keepL ? 'L' : 'R'; });
+    });
+    Object.keys(paths).forEach(function (p) {
+      var a = L[p], b = R[p], ta = lt[p] || 0, tb = rt[p] || 0, v;
+      if (side[p]) v = side[p] === 'L' ? a : b;
+      else if (ta > tb) v = a;
+      else if (tb > ta) v = b;
+      else if (a === undefined) v = b;
+      else if (b === undefined) v = a;
+      else if (EMPTY[b] && !EMPTY[a]) v = a; // 시각이 같으면(둘 다 모름) 비어 있지 않은 쪽
+      else v = b;
+      if (v !== undefined) out[p] = v;
+      var t = Math.max(ta, tb);
+      if (t) ot[p] = t; // 0(모름)은 적지 않음
+    });
+    // 90일 지난 지움 표시는 클라우드 시각표에서도 뺀다 (안 그러면 시각표가 계속 커짐)
+    var old = (now || Date.now()) - TOMB_DAYS * 864e5;
+    Object.keys(ot).forEach(function (p) { if (!(p in out) && ot[p] < old) delete ot[p]; });
+    // 한쪽은 값, 다른 쪽은 그 안쪽 항목인 경우(모양이 바뀜): 시각이 나중인 쪽만 남김
+    var keys = Object.keys(out);
+    keys.forEach(function (p) {
+      var segs = p.split(SEP);
+      for (var i = 1; i < segs.length; i++) {
+        var q = segs.slice(0, i).join(SEP);
+        if (q in out && p in out) { if ((ot[q] || 0) >= (ot[p] || 0)) delete out[p]; else delete out[q]; }
+      }
+    });
+    var obj = unflatten(out, cfg);
+    // 동기화하지 않는 항목은 이 기기 값 그대로
+    if (cfg && isObj(local)) { var ex = exSet(cfg); Object.keys(ex).forEach(function (p) {
+      var segs = ex[p], v = getIn(local, segs); if (v === undefined) return;
+      var o = obj; for (var i = 0; i < segs.length - 1; i++) { if (!isObj(o[segs[i]])) o[segs[i]] = {}; o = o[segs[i]]; }
+      o[segs[segs.length - 1]] = v; }); }
+    fillEmpty(local, obj); fillEmpty(remote, obj);
+    var nf = flatten(obj, cfg), nh = {};
+    Object.keys(nf).forEach(function (p) { nh[p] = hash(nf[p]); });
+    var stamps = ot;
+    var same = function (x, y) { var a = Object.keys(x), b = Object.keys(y); return a.length === b.length && a.every(function (k) { return x[k] === y[k]; }); };
+    return {
+      obj: obj, meta: { h: nh, t: Object.assign({}, stamps) }, stamps: stamps, // 따로 복사: 메타를 고쳐도 올릴 stamps가 같이 바뀌지 않게
+      localChanged: !same(nf, L),
+      remoteChanged: !same(nf, R) || !same(stamps, rt)
+    };
+  }
+  function strip(obj, cfg) { // 클라우드에 올릴 모양 (기기 것 빼기)
+    if (!isObj(obj)) return obj;
+    var o = JSON.parse(JSON.stringify(obj)), ex = exSet(cfg);
+    Object.keys(ex).forEach(function (p) { var segs = ex[p], par = getIn(o, segs.slice(0, -1)); if (isObj(par)) delete par[segs[segs.length - 1]]; });
+    return o;
+  }
+
+  /* ---------------- Firebase REST ---------------- */
+  var ls = {
+    get: function (k) { try { return root.localStorage.getItem(k); } catch (_) { return null; } },
+    set: function (k, v) { try { root.localStorage.setItem(k, v); } catch (_) { } },
+    del: function (k) { try { root.localStorage.removeItem(k); } catch (_) { } }
+  };
+  var SK = 'hnm-cloud', MK = 'hnm-cloud-meta';
+  var C = { cfg: null, emu: null, user: null, idTok: '', idExp: 0, busy: null, next: null, lastAt: 0, lastErr: '', onApply: null, onState: null };
+
+  function localHost() { try { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(root.location.hostname); } catch (_) { return false; } }
+  C.init = function (cfg, opts) {
+    opts = opts || {};
+    C.cfg = cfg && cfg.apiKey && cfg.projectId ? cfg : null;
+    // 시험: 가짜 Firebase(에뮬레이터)는 localhost 화면에서만 받아들인다
+    try { var e = JSON.parse(ls.get('hnm-cloud-emu') || 'null'); if (e && localHost()) { C.emu = e; C.cfg = { apiKey: 'emu', projectId: e.projectId || 'demo-hnm', webClientId: '', webUrl: '' }; } } catch (_) { }
+    try { var s = JSON.parse(ls.get(SK) || 'null'); if (s && s.rt && s.uid) C.user = s; } catch (_) { }
+    C.onApply = opts.onApply || null; C.onState = opts.onState || null;
+    return !!C.cfg;
+  };
+  C.ready = function () { return !!C.cfg; };
+  C.signedIn = function () { return !!(C.cfg && C.user); };
+  function api(kind) {
+    var e = C.emu;
+    if (kind === 'idt') return (e ? e.auth + '/' : 'https://') + 'identitytoolkit.googleapis.com/v1';
+    if (kind === 'sec') return (e ? e.auth + '/' : 'https://') + 'securetoken.googleapis.com/v1';
+    return (e ? e.fs : 'https://firestore.googleapis.com') + '/v1/projects/' + C.cfg.projectId + '/databases/(default)/documents';
+  }
+  function state(msg) { C.lastErr = msg || ''; try { C.onState && C.onState(); } catch (_) { } }
+  async function jfetch(url, opt) {
+    var r = await fetch(url, opt), j = null;
+    try { j = await r.json(); } catch (_) { }
+    if (!r.ok) { var err = new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+    return j || {};
+  }
+  function saveUser(u) { C.user = u; if (u) ls.set(SK, JSON.stringify(u)); else ls.del(SK); }
+  // 구글 ID 토큰 → Firebase 로그인 (앱: 네이티브 로그인 결과, 웹: 구글 로그인 창에서 돌아온 값, 시험: 가짜 토큰)
+  C.signInWithGoogleIdToken = async function (googleIdToken) {
+    var j = await jfetch(api('idt') + '/accounts:signInWithIdp?key=' + encodeURIComponent(C.cfg.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postBody: 'id_token=' + encodeURIComponent(googleIdToken) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true })
+    });
+    if (!j.idToken || !j.refreshToken) throw new Error('로그인 응답이 이상해요');
+    C.idTok = j.idToken; C.idExp = Date.now() + (+j.expiresIn || 3600) * 1000 - 60e3;
+    // 다른 계정으로 바꾸면 이 기기 수정 시각을 새로 시작 (처음 로그인처럼)
+    if (!C.user || C.user.uid !== j.localId) ls.del(MK);
+    saveUser({ rt: j.refreshToken, uid: j.localId, email: j.email || '', at: Date.now() });
+    // 로그인한 순간의 기록을 기준(시각 0 = 원래 있던 것)으로 잡는다. 첫 맞추기가 끝나기 전에 고친 것은 '지금 고침'으로 찍히게
+    var all = metaAll(); Object.keys(STORES).forEach(function (k) { if (!all[k]) all[k] = touch(null, readLocal(k) || {}, STORES[k], 0).meta; }); ls.set(MK, JSON.stringify(all));
+    state('');
+    return C.user;
+  };
+  // 클라우드에 올린 내 기록을 지우고 로그아웃 (이 기기 기록은 그대로)
+  C.wipe = async function () {
+    if (!C.signedIn()) return;
+    var tok = await token();
+    for (var k in STORES) {
+      var r = await fetch(docUrl(STORES[k].doc), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok && r.status !== 404) throw new Error('클라우드 기록을 지우지 못했어요 (HTTP ' + r.status + ')');
+    }
+    C.signOut();
+  };
+  C.signOut = function () { saveUser(null); C.idTok = ''; C.idExp = 0; ls.del(MK); state(''); };
+  async function token() {
+    if (C.idTok && Date.now() < C.idExp) return C.idTok;
+    var j;
+    try {
+      j = await jfetch(api('sec') + '/token?key=' + encodeURIComponent(C.cfg.apiKey), {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(C.user.rt)
+      });
+    } catch (e) {
+      if (e.status === 400 || e.status === 401 || e.status === 403) { C.signOut(); throw new Error('다시 로그인해 주세요'); }
+      throw e;
+    }
+    C.idTok = j.id_token; C.idExp = Date.now() + (+j.expires_in || 3600) * 1000 - 60e3;
+    if (j.refresh_token && j.refresh_token !== C.user.rt) saveUser(Object.assign({}, C.user, { rt: j.refresh_token }));
+    return C.idTok;
+  }
+  function docUrl(name) { return api('fs') + '/mate/' + encodeURIComponent(C.user.uid) + '/data/' + name; }
+  async function getDoc(name) {
+    var tok = await token();
+    var r = await fetch(docUrl(name), { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+    if (r.status === 404) return null;
+    var j = await r.json().catch(function () { return null; });
+    if (!r.ok || !j) { var e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    var f = j.fields || {}, sv = function (k) { return f[k] && f[k].stringValue || ''; };
+    return { json: sv('json'), stamps: sv('stamps'), updateTime: j.updateTime };
+  }
+  function devName() { try { var i = JSON.parse(root.HnmNative && root.HnmNative.info ? root.HnmNative.info() : '{}'); return (i.flavor || 'app') + ' ' + (i.version || ''); } catch (_) { return 'web'; } }
+  // 올리기: 받은 뒤 아무도 안 고쳤을 때만 (updateTime 조건, 처음이면 '없을 때만'). commit 본문에 조건을 넣는다
+  // (주소 뒤 ?currentDocument.updateTime=… 은 Firestore 에뮬레이터가 못 읽어 시험이 안 됨 — 진짜 Firestore는 둘 다 됨)
+  async function setDoc(name, json, stamps, prevTime) {
+    var tok = await token();
+    var doc = 'projects/' + C.cfg.projectId + '/databases/(default)/documents/mate/' + C.user.uid + '/data/' + name;
+    return jfetch(api('fs') + ':commit', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{
+        update: { name: doc, fields: { json: { stringValue: json }, stamps: { stringValue: stamps }, at: { integerValue: String(Date.now()) }, dev: { stringValue: root.HnmNative ? devName() : 'web' } } },
+        currentDocument: prevTime ? { updateTime: prevTime } : { exists: false } }] })
+    });
+  }
+  function utf8Len(s) { try { return new TextEncoder().encode(s).length; } catch (_) { return s.length * 3; } }
+  function metaAll() { try { return JSON.parse(ls.get(MK) || '{}') || {}; } catch (_) { return {}; } }
+  function readLocal(key) { try { return JSON.parse(ls.get(key) || 'null'); } catch (_) { return null; } }
+  // 저장할 때마다 부름: 바뀐 항목에 지금 시각을 찍는다 (로그인했을 때만)
+  C.touch = function (key) {
+    if (!C.signedIn()) return;
+    var all = metaAll(), keys = key ? [key] : Object.keys(STORES);
+    keys.forEach(function (k) { var r = touch(all[k], readLocal(k) || {}, STORES[k], Date.now()); all[k] = r.meta; });
+    ls.set(MK, JSON.stringify(all));
+    C.schedule();
+  };
+  var _t = null;
+  C.schedule = function (ms) { if (!C.signedIn()) return; clearTimeout(_t); _t = setTimeout(function () { C.sync(); }, ms == null ? 4000 : ms); };
+  async function syncStore(key) {
+    var cfg = STORES[key];
+    for (var tries = 0; tries < 4; tries++) {
+      var rem = await getDoc(cfg.doc);
+      var robj = null, rst = {};
+      if (rem) { try { robj = JSON.parse(rem.json || 'null'); rst = JSON.parse(rem.stamps || '{}') || {}; } catch (_) { } }
+      // 여기부터 setDoc 전까지는 기다림 없이 한 번에 → 화면 저장(C.touch)이 끼어들지 못함
+      var all = metaAll(), raw = ls.get(key), cur = null;
+      try { cur = JSON.parse(raw || 'null'); } catch (_) { }
+      // 전에 맞춘 적이 있는데 클라우드에 없음 = 다른 기기에서 '클라우드 기록도 지우고 끄기' → 다시 올리지 않고 이 기기도 끈다
+      if (!rem && all[key] && all[key].s) { C.signOut(); throw new Error('다른 기기에서 클라우드 기록을 지워 이어 쓰기를 껐어요'); }
+      var tr = touch(all[key], cur || {}, cfg, Date.now());
+      var m = merge(cur || {}, tr.meta, robj || {}, rst, cfg, Date.now());
+      if (m.localChanged && (cur || Object.keys(m.obj).length)) { ls.set(key, JSON.stringify(m.obj)); if (C.onApply) try { C.onApply(key, m.obj); } catch (_) { } }
+      var seen = !!(all[key] && all[key].s);
+      all[key] = m.meta; if (seen) all[key].s = 1; ls.set(MK, JSON.stringify(all));
+      if (m.remoteChanged || !rem) {
+        var body = JSON.stringify(strip(m.obj, cfg)), st = JSON.stringify(m.stamps);
+        if (body.length >= 700000 || st.length >= 300000 || utf8Len(body) + utf8Len(st) > 1000000) throw new Error('기록이 너무 커서 클라우드에 올리지 못했어요');
+        try { await setDoc(cfg.doc, body, st, rem && rem.updateTime); }
+        catch (e) { if (e.status === 409 || /FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED|precondition|base version|already exists/i.test(e.message)) continue; throw e; } // 다른 기기가 먼저 올림 → 다시 합치기
+      }
+      all = metaAll(); if (all[key]) { all[key].s = 1; ls.set(MK, JSON.stringify(all)); } // 맞춘 적 있음 표시
+      return;
+    }
+    throw new Error('다른 기기와 동시에 맞추는 중이에요. 잠시 뒤 다시 해 주세요');
+  }
+  // 받기 + 합치기 + 올리기 (모든 저장 키)
+  C.sync = function () {
+    if (!C.signedIn()) return Promise.resolve(false);
+    if (C.busy) { if (!C.next) C.next = C.busy.then(function () { C.next = null; return C.sync(); }); return C.next; }
+    C.busy = (async function () {
+      try {
+        for (var k in STORES) await syncStore(k);
+        C.lastAt = Date.now(); ls.set('hnm-cloud-at', String(C.lastAt)); state('');
+        return true;
+      } catch (e) {
+        var msg = !navigator.onLine ? '인터넷 연결이 없어요' : (e && e.message) || '맞추지 못했어요';
+        if (/PERMISSION_DENIED|403/.test(msg)) msg = '클라우드 저장소 권한이 없어요 (설정 확인 필요)';
+        state(msg);
+        return false;
+      }
+    })().finally(function () { C.busy = null; });
+    return C.busy;
+  };
+  C.lastSyncAt = function () { return C.lastAt || +ls.get('hnm-cloud-at') || 0; };
+
+  /* ---------------- 웹(PC) 구글 로그인: 구글 창으로 갔다가 돌아오기 ---------------- */
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function jwtPayload(t) { try { var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p + '==='.slice((p.length + 3) % 4))))); } catch (_) { return null; } }
+  C.webLoginUrl = function () {
+    var cfg = C.cfg; if (!cfg || !cfg.webClientId || !cfg.webUrl) return '';
+    var st = rnd(12), nonce = rnd(12);
+    try { root.sessionStorage.setItem('hnm-cloud-login', JSON.stringify({ st: st, nonce: nonce })); } catch (_) { }
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' + [
+      'client_id=' + encodeURIComponent(cfg.webClientId), 'redirect_uri=' + encodeURIComponent(cfg.webUrl),
+      'response_type=id_token', 'scope=' + encodeURIComponent('openid email'), 'prompt=select_account',
+      'nonce=' + nonce, 'state=' + st].join('&');
+  };
+  // 돌아온 주소(#id_token=…&state=…)를 처리. 처리했으면 true
+  C.webLoginReturn = async function () {
+    var h = ''; try { h = root.location.hash || ''; } catch (_) { }
+    if (!/id_token=|error=/.test(h)) return false;
+    var p = {}; h.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+    try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (_) { }
+    var want = null; try { want = JSON.parse(root.sessionStorage.getItem('hnm-cloud-login') || 'null'); root.sessionStorage.removeItem('hnm-cloud-login'); } catch (_) { }
+    if (p.error) throw new Error(p.error === 'access_denied' ? '로그인을 취소했어요' : '구글 로그인 실패: ' + p.error);
+    var pl = jwtPayload(p.id_token);
+    if (!want || want.st !== p.state || !pl || pl.nonce !== want.nonce) throw new Error('로그인 확인값이 맞지 않아요. 다시 해 주세요');
+    await C.signInWithGoogleIdToken(p.id_token);
+    return true;
+  };
+  // 시험(에뮬레이터)용 가짜 구글 토큰 — 에뮬레이터는 서명 없는 JSON 토큰을 받는다
+  C.emuIdToken = function (email) { return JSON.stringify({ sub: 'u-' + hash(email), email: email, email_verified: true }); };
+
+  C._t = { flatten: flatten, unflatten: unflatten, merge: merge, touch: touch, strip: strip, STORES: STORES, hash: hash };
+  root.HNMC = C;
+  if (typeof module !== 'undefined' && module.exports) module.exports = C;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script>
 (function(){
 /* ---------- 카페 데이터에서 뽑은 고정값 ---------- */
@@ -933,7 +1359,7 @@ function normS(){S=S||{};S.weeks=S.weeks||{};applyBreaks();S.weeks=S.weeks||{};S
 normS();
 // 상태는 이 기기(localStorage)와 앱 저장소(db) 둘 다에 저장 → 폰·PC가 같은 체크 상태를 봄
 let DB=null,_dbT=null,_lastJson='';
-const save=()=>{S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueDb()};
+const save=()=>{S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueDb();cloudTouch(KEY)};
 function queueDb(){if(!DB)return;clearTimeout(_dbT);_dbT=setTimeout(async()=>{const j=JSON.stringify(S);if(j===_lastJson)return;_lastJson=j;try{await DB.doc('app/state').set({json:j,updatedAt:S.updatedAt||Date.now()})}catch(e){}},1500)}
 const isTyping=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.readOnly};
 // 원격 설정 검사: breaks는 {"YYYY-MM-DD":"사유"} (그 주 화요일로 맞춤), notice는 200자 이하 글
@@ -1232,7 +1658,7 @@ function openAckQueue(tasks,post){
 function canPost(t){return hasCap('autoPost')&&!t.noPost&&!!(t.focus&&t.focus.mode==='comment'&&t.focus.text&&t.focus.articleId&&t.link&&!t.auto)}
 function confirmPost(tasks){tasks=tasks.filter(canPost);if(!tasks.length)return;
   openSheet(`댓글 ${tasks.length}개 바로 달기`,`<p class="note">앱이 카페 글을 차례로 열어 문구를 넣고, <b>3초 뒤 '등록'</b>을 눌러요. 그 3초 동안 아래 '취소'를 누르면 멈춰요. 이미 내 댓글이 있는 글은 건너뛰어요.</p>
-    <div class="list">${tasks.map(t=>`<div class="pp-r"><span>${esc(t.title)}</span><b>"${esc(t.focus.text)}"</b></div>${t.desc?`<p class="note" style="margin:-4px 0 6px">${esc(t.desc)}</p>`:''}`).join('')}</div>
+    <div class="list cp-list">${tasks.map(t=>`<div class="pp-r"><span>${esc(t.title)}</span><b>"${esc(t.focus.text)}"</b></div>${t.desc?`<p class="note" style="margin:-4px 0 6px">${esc(t.desc)}</p>`:''}`).join('')}</div>
     <p class="note">${esc(nickNow())} 계정(지금 앱에 로그인된 네이버)으로 달려요.</p>
     <div class="row" style="gap:8px"><button class="btn primary" id="cpGo">${tasks.length}개 달기</button><button class="btn" id="cpNo">취소</button></div>`);
   $('cpNo').onclick=closeSheet;$('cpGo').onclick=()=>{closeSheet();openAckQueue(tasks,true)}}
@@ -1381,7 +1807,7 @@ function renderSpPost(){const L=latestLog('speech');
   if(document.activeElement!==$('spDate'))$('spDate').value=S.spDate;$('spTitle').textContent=spTitle();$('spExec').textContent=spExec();
   dateNote('spDateNote',S.spDateSrc,L,()=>{S.spDateAt=0;save();renderSpPost();toast('스터디 기록 날짜로 맞췄어요')});
   $('spBoard').textContent=`${speechTeam()} 게시판 열기 ↗`;
-  const d=parseYmd(S.spDate);const post=d&&speechPostFor(ymd(d));const m=$('spMine');m.hidden=!post;
+  spFormLoad();spRecv();spWeek1Fill();const d=parseYmd(S.spDate);const post=d&&speechPostFor(ymd(d));const m=$('spMine');m.hidden=!post;
   if(post){m.href=artUrl('study',post.articleId)+focusHash({mode:'comment'});m.dataset.focus=JSON.stringify({mode:'comment',club:CLUB.study,articleId:post.articleId,text:spExec()});m.textContent='내 글에 시행 댓글 달기 ↗ (댓글 자동 복사)'}}
 $('spDate').addEventListener('input',()=>{S.spDate=$('spDate').value;S.spDateAt=Date.now();S.spDateSrc='manual';save();renderSpPost()});
 $('spTitleCopy').onclick=()=>copy(spTitle(),'제목을 복사했어요');
@@ -1461,6 +1887,77 @@ function fineStr(t){const f=spFine(t);return f==null?'':String(f)}
 function fineSum(){const b=spFine($('spD2').value);return b==null?'':String((spFine($('spD1').value)||0)+b)}
 $('spMake').onclick=()=>{if(!$('spT1').value.trim()){toast('주제를 먼저 적어 주세요');return}makeSp().then(()=>toast('평가양식 이미지를 만들었어요'))};
 function refreshLinks(){$('spBoard').href=teamUrl('speech',speechTeam())||boardUrl('S5')}
+// 평가양식 칸은 이번 달 것만 저장 → 한 달 2회면 2회차(3-4주차) 때 1회차 내용 위에 이어 씀 (26.11.19)
+const SP_F={spT1:'t1',spD1:'d1',spT2:'t2',spD2:'d2',spAct:'act',spCon:'con',spPre:'pre'};
+function spForm(){const k=ym(new Date());if(!S.spForm||S.spForm.m!==k)S.spForm={m:k};return S.spForm}
+function spFormLoad(){const f=spForm();Object.entries(SP_F).forEach(([id,k])=>{if(document.activeElement!==$(id)&&f[k]!=null)$(id).value=f[k]});spFormNote()}
+function spFormSet(id,v,src){const f=spForm(),k=SP_F[id];$(id).value=v;f[k]=v;f.src=f.src||{};if(src)f.src[k]=src;else delete f.src[k];save()}
+Object.keys(SP_F).forEach(id=>$(id).addEventListener('input',()=>{const f=spForm(),k=SP_F[id];f[k]=$(id).value;if(f.src)delete f.src[k];save();spFormNote()}));
+// 이 날짜의 스피치는 몇 번째 칸인가 (한 달 1회면 1-2주차, 2회면 15일까지 1-2주차·그 뒤 3-4주차)
+function spCol(d){const R=rosterFor(ym(d)),sp=R&&R.items.find(i=>i.kind==='speech');return (sp&&sp.count===1)||d.getDate()<=15?1:2}
+function spFormNote(){const f=spForm(),src=f.src||{},t=[];
+  ['d1','d2'].forEach((k,i)=>{if(src[k]&&f[k])t.push(`${i?'3-4':'1-2'}주차 발표 시간은 ${src[k]}님이 재서 보낸 값이에요`)});
+  if(f.w1&&f.w1.how==='ocr')t.push('1-2주차 칸과 피드백은 카페에 올린 1회차 평가표를 읽어 채웠어요. 글자가 맞는지 확인해 주세요');
+  if(f.w1&&f.w1.how==='local')t.push('1회차 평가표를 카페에 올린 것을 확인했어요. 1회차 내용 아래에 이번 회차 피드백을 이어 쓰세요');
+  const el=$('spFormNote');el.hidden=!t.length;el.textContent=t.join(' · ')}
+// 조원이 잰 내 발표 시간 받기 (중계 서버, 오늘·어제 것, 2분마다 한 번)
+const spCanRelay=()=>{try{return !!(RELAY_URL&&relayKey())}catch(_){return false}};
+let _spRecvAt=0,_spRetried=false;
+async function spRecv(force){if(!spCanRelay())return;const ro=spRoster();if(!ro||!/^S\d{1,2}$/.test(ro.team))return;
+  if(!force&&Date.now()-_spRecvAt<120e3)return;_spRecvAt=Date.now();
+  const mine=nameOfNick(me().name);if(!mine)return;const now=new Date();let seen=false;
+  // 중계 서버(KV)는 보낸 뒤 1분쯤 지나야 읽힘 → 앱을 연 뒤 처음에 못 찾으면 75초 뒤 한 번 더
+  for(const d of [now,new Date(now.getTime()-864e5)]){const ds=ymd(d),f=spForm();if(ds.slice(0,7)!==f.m)continue;f.got=f.got||{};
+    let j;try{j=await relay(`/speech/get?team=${encodeURIComponent(ro.team)}&date=${ds}`)}catch(_){return}
+    const x=(j.res||[]).find(r=>r.name===mine);if(x)seen=true;if(!x||x.at<=(f.got[ds]||0))continue;f.got[ds]=x.at;
+    const id=spCol(d)===1?'spD1':'spD2',k=SP_F[id];
+    // 내가 잰 내 시간은 이미 들어가 있고, 내가 직접 고친 값은 덮지 않음
+    if(x.by===mine||(f[k]&&!(f.src&&f.src[k]))){save();continue}
+    spFormSet(id,spFmt(x.sec),x.by||'조원');renderSpNote();spFormNote();track('speech_run','recv');
+    toast(`${x.by||'조원'}님이 잰 내 발표 시간 ${spFmt(x.sec)}을 평가양식 ${id==='spD1'?'1-2주차':'3-4주차'}에 넣었어요`)}
+  if(!seen&&!_spRetried){_spRetried=true;setTimeout(()=>spRecv(true),75e3)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')spRecv()});
+setTimeout(()=>spRecv(),4000);
+// 2회차(3-4주차) 쓸 때: 카페에 1회차 평가표가 올라가 있으면 1회차 내용으로 채움
+// 이 기기에 1회차 내용이 있으면 그대로, 없으면(다른 기기·예전 앱으로 썼으면) 올린 평가표 그림을 읽음 (이 앱이 그린 양식이라 칸 위치를 앎)
+let _spW1Busy=false;
+function spWeek1Post(){const k=ym(new Date());return((SYNC&&SYNC.myStudy)||[]).filter(p=>/^S\d+$/.test(p.boardName||'')&&String(p.writtenAt).slice(0,7)===k&&+String(p.writtenAt).slice(8,10)<=17).sort((a,b)=>String(a.writtenAt).localeCompare(String(b.writtenAt)))[0]||null}
+async function spWeek1Fill(){const now=new Date(),f=spForm();
+  if(_spW1Busy||spCol(now)!==2||(f.w1&&(f.w1.how!=='fail'||Date.now()-f.w1.at<12*36e5)))return;
+  const post=spWeek1Post();if(!post)return;
+  if((f.t1||'').trim()){f.w1={id:post.articleId,how:'local',at:Date.now()};save();spFormNote();return}
+  if(!window.HnmNative||!hasCap('aiSlides')||!hasCap('ocr'))return;
+  _spW1Busy=true;
+  try{const g=await spReadPost(post.articleId);const has=g&&(g.t1||g.d1||g.act.length||g.con.length||g.pre.length);
+    f.w1={id:post.articleId,how:has?'ocr':'fail',at:Date.now()};
+    if(has){const put=(id,v)=>{if(v&&!($(id).value||'').trim())spFormSet(id,v)};
+      put('spT1',g.t1);put('spD1',g.d1);put('spAct',g.act.join('\n'));put('spCon',g.con.join('\n'));put('spPre',g.pre.join('\n'));
+      renderSpNote();track('speech_run','week1');toast('카페에 올린 1회차 평가표로 양식을 채웠어요. 이번 회차 내용을 이어 쓰세요')}
+    save();spFormNote()}catch(_){f.w1={id:post.articleId,how:'fail',at:Date.now()};save()}finally{_spW1Busy=false}}
+async function spReadPost(aid){let img='';
+  await aiNative('hnm-aislides',id=>HnmNative.aiSlides(id,String(aid)),d=>{if(d.ev==='page'&&d.data&&!img)img=String(d.data);return d.ev==='done'},90000);
+  return img?spParseImg(img):null}
+// makeSp가 그린 양식(가로 1260 기준)의 칸 위치로 잘라 읽음. 피드백 영역 경계는 왼쪽 '영역' 칸의 가로줄로 찾음
+async function spParseImg(b64){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=(/^data:/.test(b64)?'':'data:image/jpeg;base64,')+b64});
+  const W=img.naturalWidth,H=img.naturalHeight,k=W/1260;if(!W||!H)return null;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0);
+  const px=x.getImageData(0,0,W,H).data,dark=(X,Y)=>{const i=(Y*W+X)*4;return px[i]*.299+px[i+1]*.587+px[i+2]*.114<150};
+  const inkIn=(x0,y0,x1,y1)=>{let n=0;for(let Y=Math.round(y0*k);Y<Math.round(y1*k);Y+=2)for(let X=Math.round(x0*k);X<Math.round(x1*k);X+=2)if(dark(X,Y))n++;return n};
+  const read=async(x0,y0,x1,y1)=>{if(inkIn(x0,y0,x1,y1)<6)return '';const sx=Math.round(x0*k),sy=Math.round(y0*k),sw=Math.round((x1-x0)*k),sh=Math.round((y1-y0)*k),s=Math.max(1,110/sh);
+    const o=document.createElement('canvas');o.width=Math.round(sw*s)+40;o.height=Math.round(sh*s)+40;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,sx,sy,sw,sh,20,20,sw*s,sh*s);
+    return String(await ocrPage(o.toDataURL('image/png'))).replace(/\s*\n\s*/g,' ').trim()};
+  const t1=await read(476,182,794,240),dr=await read(476,252,794,310);
+  // 앱이 그린 시간은 늘 m:ss → ':'를 못 읽어 '228'로 나오면 2:28로 봄
+  const dc=dr.replace(/[Oo]/g,'0').replace(/[lI|]/g,'1').replace(/\s+/g,''),mm=dc.match(/^(\d{1,2})[^\d]?([0-5]\d)$/),dv=mm?+mm[1]*60+(+mm[2]):secOf(dc),d1=dv!=null?spFmt(dv):dr;
+  // 영역 칸(가로 130~300) 안에서 거의 꽉 찬 가로줄 = 영역 경계
+  const lines=[];for(let Y=Math.round(470*k);Y<H;Y++){let n=0,t=0;for(let X=Math.round(140*k);X<Math.round(290*k);X++){t++;if(dark(X,Y))n++}
+    if(n>t*.85){if(lines.length&&Y-lines[lines.length-1].b<=3)lines[lines.length-1].b=Y;else lines.push({a:Y,b:Y})}}
+  let ys=lines.map(l=>(l.a+l.b)/2/k);if(ys.length<4)ys=[484,834,1184,1534];
+  const out={t1,d1,act:[],con:[],pre:[]},keys=['act','con','pre'];
+  for(let s=0;s<3;s++){const y0=ys[s],y1=ys[s+1],n=Math.max(1,Math.round((y1-y0)/70));
+    for(let r=0;r<n;r++){const t=await read(306,y0+r*70+5,994,y0+r*70+65);if(t)out[keys[s]].push(t)}}
+  return out}
 
 /* ---------- 스피치 스터디 진행: 조원(카페 스터디조 편성) → 기사 배분·발표 순서 → 스톱워치 ---------- */
 // 가이드라인: 남이 가져온 기사로 발표 · 5분 읽고 준비 · 2분 15초~2분 45초 (벗어나면 500원)
@@ -1485,6 +1982,9 @@ function spDraw(){const r=spRun(),ro=spRoster(),mine=nameOfNick(me().name),P=r.p
   $('spDeal').textContent=P.length?'다시 섞기':'기사 배분·순서 정하기';
   const rows=P.length?P.map((p,i)=>({i,name:p.name,sub:`${p.from}님이 가져온 기사`,d:r.res.find(x=>x.i===i)})):r.res.map((d,k)=>({i:d.i,name:`${k+1}번째 발표`,d,free:true}));
   $('spPlanBox').hidden=!rows.length;$('spPlanCopy').hidden=!P.length;
+  const nRes=P.length?r.res.filter(x=>x.i<P.length).length:0;$('spSend').hidden=!nRes;
+  $('spSend').textContent=r.sent?'다시 보내기':'조원 앱에 발표 시간 보내기';
+  $('spSendNote').hidden=!nRes;$('spSendNote').textContent=!spCanRelay()?'이 앱에서는 보낼 수 없어요. 최신 앱으로 업데이트하거나 카톡 글 복사를 써 주세요':r.sent?`${new Date(r.sent).getHours()}:${String(new Date(r.sent).getMinutes()).padStart(2,'0')}에 보냈어요 · 조원이 앱을 열면 각자 평가양식에 들어가요`:`잰 시간 ${nRes}/${P.length}명 · 다 재면 보내세요 (조원이 앱을 열면 각자 평가양식에 들어가요)`;
   $('spPlan').innerHTML=rows.map((o,k)=>`<li data-i="${o.i}" class="${P.length&&o.i===r.cur&&SPT.ph!=='read'?'cur':''}${o.d?' done':''}"><b>${o.free?esc(o.name):`${k+1}번 ${esc(o.name)}${o.name===mine?' (나)':''}`}</b>${o.sub?`<span>${esc(o.sub)}</span>`:''}${o.d?`<em class="${spFineSec(o.d.sec)?'bad':'ok'}">${spFmt(o.d.sec)} · ${spFineSec(o.d.sec)?'500원':'통과'}</em>`:''}${o.free?`<button class="btn sm" data-spme="${o.i}">내 시간으로</button>`:''}</li>`).join('');
   // 순서표를 누르면 그 사람 차례로 (다시 재기)
   if(P.length)$('spPlan').querySelectorAll('li').forEach(li=>li.onclick=()=>{if(SPT.ph==='talk')return;r.cur=+li.dataset.i;save();if(SPT.ph==='done')SPT.ph='ready';spDraw()});
@@ -1516,8 +2016,8 @@ function spRecord(){const v=Math.floor((Date.now()-SPT.t0)/1000),r=spRun(),P=r.p
   if(P.length){if(who===mine)spToForm(v,true);const nx=P.findIndex((_,k)=>!r.res.some(x=>x.i===k));r.cur=nx<0?P.length:nx}
   save();track('speech_run','record');spHalt(P.length&&r.cur>=P.length?'done':'ready')}
 // 내 발표 시간 → 평가양식 (이번 달 1회면 1-2주차, 2회면 날짜로 1-2주차/3-4주차)
-function spToForm(v,auto){const R=rosterFor(ym(new Date())),sp=R&&R.items.find(i=>i.kind==='speech');
-  const id=(sp&&sp.count===1)||new Date().getDate()<=15?'spD1':'spD2';$(id).value=spFmt(v);renderSpNote();
+function spToForm(v,auto){
+  const id=spCol(new Date())===1?'spD1':'spD2';spFormSet(id,spFmt(v));renderSpNote();spFormNote();
   toast(`${auto?'내 발표 시간을 ':''}평가양식 ${id==='spD1'?'1-2주차':'3-4주차'} 발표 시간에 넣었어요`)}
 function spTimerUI(){const ph=SPT.ph,r=spRun(),P=r.plan,p=P[r.cur],B=(id,on,t)=>{$(id).hidden=!on;if(t)$(id).textContent=t};
   $('spTimer').dataset.ph=ph;
@@ -1532,6 +2032,16 @@ $('spDeal').onclick=spDeal;
 $('spGoRead').onclick=()=>spStart('read');$('spGoTalk').onclick=()=>spStart('talk');$('spStop').onclick=spRecord;
 $('spCancel').onclick=()=>spHalt(SPT.ph==='read'?'ready':(spRun().plan.length&&spRun().cur>=spRun().plan.length?'done':'ready'));
 $('spPlanCopy').onclick=()=>copy(spPlanText(),'복사했어요. 카톡방에 붙여 넣으세요');
+async function spSend(){const r=spRun(),ro=spRoster(),mine=nameOfNick(me().name);
+  if(!spCanRelay()){toast('이 앱에서는 보낼 수 없어요. 카톡 글 복사를 써 주세요');return}
+  if(!ro||!/^S\d{1,2}$/.test(ro.team)){toast('이번 달 스피치 조(S○)를 몰라서 보낼 수 없어요');return}
+  const res=r.plan.map((p,i)=>({name:p.name,sec:(r.res.find(x=>x.i===i)||{}).sec})).filter(x=>x.sec!=null);
+  if(!res.length){toast('아직 잰 발표 시간이 없어요');return}
+  const b=$('spSend');b.disabled=true;
+  try{await relay('/speech/put',{team:ro.team,date:ymd(new Date()),by:mine,res});r.sent=Date.now();save();track('speech_run','send');
+    const to=res.filter(x=>x.name!==mine).map(x=>x.name);toast(to.length?`${to.join('·')}님 앱으로 발표 시간을 보냈어요`:'발표 시간을 보냈어요')}
+  catch(e){toast(`보내지 못했어요 (${e.message})`)}finally{b.disabled=false;spDraw()}}
+$('spSend').onclick=spSend;
 const spMemAdd=()=>{const v=nameOfNick($('spMemIn').value);if(!v)return;$('spMemIn').value='';spMemSet([...spRun().members,v])};
 $('spMemAdd').onclick=spMemAdd;$('spMemIn').onkeydown=e=>{if(e.key==='Enter')spMemAdd()};
 $('spReset').onclick=()=>{const ro=spRoster();if(!ro)return;const r=spRun();r.members=ro.members;r.edited=false;r.plan=[];r.res=[];r.cur=0;save();spDraw()};
@@ -2562,7 +3072,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button,a,[role=
 try{new PerformanceObserver(l=>l.getEntries().forEach(x=>{if(x.duration>800)uLog('timing','화면 멈춤',curTab,x.duration)})).observe({type:'longtask',buffered:true})}catch(_){}
 function uDevice(){const m=navigator.userAgent.match(/Android ([\d.]+);\s*([^;)]+)/);return m?`${m[2].split(' Build')[0].trim()} / Android ${m[1]}`:navigator.userAgent.slice(0,60)}
 function uInfo(){let i={};try{i=JSON.parse(HnmNative.info()||'{}')}catch(_){}return i}
-function uBody(events,summaries){const i=uInfo();return {key:TEL_KEY,v:2,install:U.id,nick:nickNow(),app:`${i.versionName||'-'}(${i.versionCode||''})-${i.flavor||''}`,page:'2611051722',device:uDevice(),events,summaries}}
+function uBody(events,summaries){const i=uInfo();return {key:TEL_KEY,v:2,install:U.id,nick:nickNow(),app:`${i.versionName||'-'}(${i.versionCode||''})-${i.flavor||''}`,page:'2611191520',device:uDevice(),events,summaries}}
 async function uPost(body,beacon){const j=JSON.stringify(body);
   if(beacon&&j.length<60000&&navigator.sendBeacon)return navigator.sendBeacon(TEL_URL,new Blob([j],{type:'text/plain;charset=utf-8'}));
   await fetch(TEL_URL,{method:'POST',mode:'no-cors',keepalive:j.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body:j});return true}
@@ -2701,7 +3211,7 @@ function initMemberAndTelemetry(){
   if(MEMBER){$('recSub').textContent='· 카페 자동 확인'}
   if(NATIVE_TRACK()){
     document.querySelectorAll('.app-only').forEach(e=>e.hidden=false);
-    try{const info=JSON.parse(HnmNative.info()||'{}');$('appVer').textContent=`앱 버전 ${info.versionName||'-'} (${info.flavor||'-'}) · 화면 ${'2611051722'}`}catch(_){}
+    try{const info=JSON.parse(HnmNative.info()||'{}');$('appVer').textContent=`앱 버전 ${info.versionName||'-'} (${info.flavor||'-'}) · 화면 ${'2611191520'}`}catch(_){}
     syncConsentUi();
     $('consentChk').onchange=()=>{S.consent=$('consentChk').checked;save();try{HnmNative.setConsent(S.consent)}catch(_){};if(!S.consent)try{localStorage.removeItem('hnm-usage')}catch(_){};toast(S.consent?'사용 기록을 보내요':'사용 기록을 보내지 않아요');uTelInfo()};
     try{HnmNative.setConsent(consentOn())}catch(_){}
@@ -2728,11 +3238,11 @@ function acctRefresh(a){if(!$('acctBox')||!window.HnmNative)return;a=a||acctStat
   $('acctLogin').hidden=!!(a&&a.naver)}
 function acctLogin(){track('login_click');if(HnmNative.login)HnmNative.login();else{HnmNative.openCafe(CAFE_HOME,'');toast('카페 화면에서 네이버 로그인을 해 주세요')}}
 function acctLogout(){
-  openSheet('로그아웃할까요?',`<p class="note">네이버 로그인과 이 휴대폰에 저장된 내 정보(기수·이름, 체크 기록, 인명부)가 지워져요. 다시 쓰려면 기수·이름을 입력하고 네이버에 로그인하면 돼요.</p>
+  openSheet('로그아웃할까요?',`<p class="note">네이버 로그인과 이 휴대폰에 저장된 내 정보(기수·이름, 체크 기록, AI 면접 기록, 인명부)가 지워져요. 다시 쓰려면 기수·이름을 입력하고 네이버에 로그인하면 돼요.</p>
     <div class="row" style="gap:8px"><button class="btn primary" id="loGo">로그아웃</button><button class="btn" id="loNo">취소</button></div>`);
   $('loNo').onclick=closeSheet;
-  $('loGo').onclick=()=>{track('logout');const full=!!HnmNative.logout;
-    try{localStorage.removeItem(KEY);localStorage.removeItem(PKEY)}catch(_){}
+  $('loGo').onclick=()=>{track('logout');const full=!!HnmNative.logout;cloudOut();
+    try{localStorage.removeItem(KEY);localStorage.removeItem(PKEY);localStorage.removeItem('hnm-ai')}catch(_){} // AI 면접 기록도 (다음 사람이 구글 로그인하면 그 사람 클라우드로 올라가지 않게)
     S=null;normS();PEOPLE=null;PEOPLE_META=null;ROSTER_TRIED=false;
     if(full){try{HnmNative.logout()}catch(_){}}
     $('meGen').value=S.me.gen||'';$('meName').value=S.me.name||'';$('meJoin').value='';$('whoLabel').textContent=whoText();syncConsentUi();
@@ -2785,8 +3295,8 @@ function initWeb(){const box=$('webBox');box.hidden=false;
   box.innerHTML=`<p class="note" id="webStat"></p><div class="actions" style="grid-column:auto;margin:0"><button class="btn sm acc" id="webIcs">마감 알림 캘린더에 넣기</button><button class="btn sm" id="webSc">댓글 바로가기 단축어</button><button class="btn sm" id="webHelpB">아이폰 사용 안내</button><button class="btn sm" id="webOut">로그아웃</button></div>`;
   $('webIcs').onclick=webIcs;$('webHelpB').onclick=webHelp;
   $('webSc').onclick=()=>{if(SHORTCUT_URL)window.open(SHORTCUT_URL,'_blank');else toast('단축어 링크가 아직 없어요. 회장에게 물어봐 주세요')};
-  $('webOut').onclick=()=>{openSheet('로그아웃할까요?','<p class="note">이 휴대폰에 저장된 동아리 암호·내 정보·체크 기록·인명부가 지워져요.</p><div class="row" style="gap:8px"><button class="btn primary" id="woGo">로그아웃</button><button class="btn" id="woNo">취소</button></div>');
-    $('woNo').onclick=closeSheet;$('woGo').onclick=()=>{track('logout');HNMW.forget();try{localStorage.removeItem(KEY);localStorage.removeItem(PKEY)}catch(_){}location.reload()}};
+  $('webOut').onclick=()=>{openSheet('로그아웃할까요?','<p class="note">이 기기에 저장된 동아리 암호·내 정보·체크 기록·AI 면접 기록·인명부가 지워져요.</p><div class="row" style="gap:8px"><button class="btn primary" id="woGo">로그아웃</button><button class="btn" id="woNo">취소</button></div>');
+    $('woNo').onclick=closeSheet;$('woGo').onclick=()=>{track('logout');HNMW.forget();cloudOut();try{localStorage.removeItem(KEY);localStorage.removeItem(PKEY);localStorage.removeItem('hnm-ai')}catch(_){}location.reload()}};
   renderWebStat();
   window.addEventListener('message',e=>{const d=e.data;if(e.source!==window||!d||d.type!=='hnm-sync')return;renderWebStat(d.status);
     // 회장이 동아리 암호를 바꿨으면 새 암호로 다시 로그인
@@ -2822,7 +3332,7 @@ const AIK='hnm-ai';
 const AI={set:{mode:'normal',minutes:10,length:'medium',form:'background',tone:'polite',follow:2,mix:Object.fromEntries(AI_TYPES.map(t=>[t,1]))},slides:'',slidesName:'',sess:null,timer:null,plan:null,examples:[]};
 try{const j=JSON.parse(localStorage.getItem(AIK)||'null');if(j&&j.set)AI.set={...AI.set,...j.set,mix:{...AI.set.mix,...(j.set.mix||{})}}}catch(_){}
 if(!AI.set.f2){if(AI.set.follow===1)AI.set.follow=2;AI.set.f2=1} // 10/29: 꼬리질문 기본 '최대 2개'로 (한 번만 옮김)
-const aiSave=()=>{try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.set=AI.set;localStorage.setItem(AIK,JSON.stringify(j))}catch(_){}};
+const aiSave=()=>{try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.set=AI.set;localStorage.setItem(AIK,JSON.stringify(j));cloudTouch(AIK)}catch(_){}};
 function aiDevice(){let d='';try{d=localStorage.getItem('hnm-dev')||''}catch(_){}if(!d){d='d'+Math.random().toString(36).slice(2,12);try{localStorage.setItem('hnm-dev',d)}catch(_){}}return d}
 function aiPublisher(){try{return hasCap('share')&&JSON.parse(HnmNative.shareGet()).hasPub}catch(_){return false}}
 function aiNewestGen(){const g=(PEOPLE||[]).map(p=>parseInt(String(p.gen||''),10)||0);return g.length?Math.max(...g)+'기':''}
@@ -3169,7 +3679,7 @@ $('aiSend').onclick=()=>aiTurn(false);
 $('aiEnd').onclick=()=>{if(!AI.sess)return;if($('aiAnswer').value.trim())aiTurn(true);else aiFinal()};
 async function aiFinal(){const s=AI.sess;if(!s||s.finalDone)return;roomExit();clearInterval(AI.timer);aiMicStop();aiStopSpeak();$('aiWait').textContent='평가를 정리하는 중… (20~40초)';$('aiSend').disabled=true;$('aiEnd').disabled=true;
   try{const r=AI.demo?await aiDemoFinal():await relay('/practice/final',{session:s.id});s.finalDone=true;renderAiReport(r.report,r.qa,s.title);if(AI.demo)return;
-    try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.hist=[{at:Date.now(),title:s.title,score:r.report.overall_score,report:r.report,qa:r.qa},...(j.hist||[])].slice(0,10);localStorage.setItem(AIK,JSON.stringify(j))}catch(_){}
+    try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.hist=[{at:Date.now(),title:s.title,score:r.report.overall_score,report:r.report,qa:r.qa},...(j.hist||[])].slice(0,10);localStorage.setItem(AIK,JSON.stringify(j));cloudTouch(AIK)}catch(_){}
     track('ai_final',String(r.report.overall_score))}
   catch(err){toast(err.message)}finally{$('aiWait').textContent='';$('aiSend').disabled=false;$('aiEnd').disabled=false}}
 function renderAiReport(rep,qa,title){const L=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
@@ -3199,7 +3709,7 @@ $('aiTestBtn').onclick=async()=>{if(!AI.plan){toast('먼저 면접을 한 번 �
       if(g){n++;if(g===x.src)hit++}if(r)rate[x.src].push(r);el.insertAdjacentHTML('beforeend',`<p class="note"><b>${x.src==='ai'?'AI 질문':'실제 회원 질문'}</b></p>`)});
     const avg=a=>a.length?(a.reduce((s,v)=>s+v,0)/a.length).toFixed(1):'-';
     $('qtRes').innerHTML=`<p>맞힌 수 ${hit}/${n} — 절반쯤이면 AI 질문이 실제 질문과 구별이 안 된다는 뜻이에요.<br>평균 품질: AI ${avg(rate.ai)} · 실제 ${avg(rate.real)}</p>`;
-    try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.tests=[{at:Date.now(),title:AI.sess.title,hit,n,ai:avg(rate.ai),real:avg(rate.real)},...(j.tests||[])].slice(0,20);localStorage.setItem(AIK,JSON.stringify(j))}catch(_){}
+    try{const j=JSON.parse(localStorage.getItem(AIK)||'{}');j.tests=[{at:Date.now(),title:AI.sess.title,hit,n,ai:avg(rate.ai),real:avg(rate.real)},...(j.tests||[])].slice(0,20);localStorage.setItem(AIK,JSON.stringify(j));cloudTouch(AIK)}catch(_){}
     $('qtDone').disabled=true;track('ai_test',`${hit}/${n}`)}};
 
 /* ---------- 앱(APK) 업데이트: 휴대폰 연결 없이 앱 안에서 새 버전 받아 설치 ---------- */
@@ -3222,7 +3732,7 @@ async function apkInstall(btn){btn.disabled=true;const t0=btn.textContent;btn.te
   toast((r&&r.msg)||'업데이트를 받지 못했어요. 잠시 뒤 다시 눌러 주세요')}
 if(hasCap('apkUpdate')){$('apkBox').hidden=false;$('apkCheck').onclick=e=>apkCheck(e.currentTarget)}
 function go(t){try{uTab()}catch(_){}curTab=t;if(t==='rec'&&(window.HnmNative||WEB)&&!ROSTER_TRIED){const cur=ymd(new Date()).slice(0,7);if(!PEOPLE||!(PEOPLE_META&&PEOPLE_META.month)||PEOPLE_META.month<cur.replace(/-(\d\d)$/,(m,x)=>'-'+String(Math.max(1,+x-1)).padStart(2,'0')))setTimeout(()=>rosterFromCafe(true),400)}document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));TABS.forEach(x=>$('view-'+x).hidden=x!==t);window.scrollTo({top:0})}
-function pickW(w){document.querySelectorAll('#writeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));['fb','cm','sp','ec','ai'].forEach(x=>$('w-'+x).hidden=x!==w);if(w==='sp')spDraw();if(w==='ai'){renderAiSettings();aiQuota();$('aiTestBtn').hidden=!aiPublisher()&&MEMBER}}
+function pickW(w){document.querySelectorAll('#writeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));['fb','cm','sp','ec','ai'].forEach(x=>$('w-'+x).hidden=x!==w);if(w==='sp'){spDraw();spRecv(true)}if(w==='ai'){renderAiSettings();aiQuota();$('aiTestBtn').hidden=!aiPublisher()&&MEMBER}}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.querySelectorAll('#writeSeg button').forEach(b=>b.onclick=()=>pickW(b.dataset.w));
 
@@ -3231,7 +3741,7 @@ $('linkMode').value=S.linkMode||'auto';$('linkMode').onchange=()=>{S.linkMode=$(
 /* ---------- 기록 백업·불러오기 (폰을 바꿀 때) ---------- */
 const b64utf8=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
 $('bkExport').onclick=async e=>{const btn=e.currentTarget;
-  const json=JSON.stringify({app:'hwangna-mate',kind:'backup',v:1,at:new Date().toISOString(),page:'2611051722',state:S});
+  const json=JSON.stringify({app:'hwangna-mate',kind:'backup',v:1,at:new Date().toISOString(),page:'2611191520',state:S});
   const name=`황나메이트_백업_${ymd(new Date()).replace(/-/g,'')}.json`;track('backup_export','');
   if(hasCap('saveFile')){const r=String(HnmNative.saveFile(name,b64utf8(json),'application/json'));toast(r.startsWith('ok')?''+WHERE_FILES+'/hwangna-mate 폴더에 백업을 저장했어요':'백업을 저장하지 못했어요');return}
   let dl=DL;if(!dl){try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){}}
@@ -3247,10 +3757,59 @@ $('bkImport').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.tar
   $('bkGo').onclick=()=>{const keep=S.me;const joined=d.state.me&&d.state.me.joined;S=d.state;if(MEMBER&&keep&&keep.verified)S.me={...keep,...(joined&&!keep.joined?{joined}:{})};normS();save();closeSheet();
     $('meGen').value=me().gen;$('meName').value=me().name;$('meJoin').value=S.me.joined||'';$('whoLabel').textContent=whoText();announce();renderAll();renderRec();track('backup_import','');toast('기록을 불러왔어요')}};
 
+/* ---------- PC·폰 기록 이어 쓰기 (구글 로그인 + Firestore, cloud.js의 HNMC) ----------
+   로그인은 선택. 안 하면 지금처럼 이 기기에만 저장. 앱은 HnmNative.googleSignIn(cap googleSignIn) → 'hnm-google',
+   PC 웹은 구글 로그인 창으로 갔다가 돌아옴. 올리는 것: hnm2(체크·스터디 기록 등, 기기 것 제외)·hnm-ai. 인명부·동아리 암호는 안 올림 */
+const CLOUD_CFG={"apiKey": "", "projectId": "", "webClientId": "", "webUrl": ""};
+function cloudTouch(k){try{if(window.HNMC)HNMC.touch(k)}catch(_){}}
+function cloudOut(){try{if(window.HNMC&&HNMC.signedIn()){HNMC.signOut();if(hasCap('googleSignIn'))HnmNative.googleSignOut()}}catch(_){}}
+function cloudApply(k,obj){
+  if(k===KEY){S=obj;normS();const draw=()=>{if(isTyping()){setTimeout(draw,1500);return}
+      $('meGen').value=me().gen;$('meName').value=me().name;$('meJoin').value=S.me.joined||'';$('whoLabel').textContent=whoText();renderAll();renderRec()};
+    draw();announce()}
+  else if(k===AIK){try{if(obj&&obj.set)AI.set={...AI.set,...obj.set,mix:{...AI.set.mix,...(obj.set.mix||{})}}}catch(_){}}}
+const CLOUD_ON=!!(window.HNMC&&HNMC.init(CLOUD_CFG,{onApply:cloudApply,onState:()=>renderCloud()}));
+const cloudCanLogin=()=>CLOUD_ON&&(hasCap('googleSignIn')||(WEB&&!!(HNMC.emu||(CLOUD_CFG.webClientId&&CLOUD_CFG.webUrl))));
+const cloudRet=/[#&](id_token|error)=/.test(location.hash);
+function renderCloud(){const el=$('cloudBox');if(!el)return;
+  const app=!!window.HnmNative;el.hidden=!(CLOUD_ON&&(app||WEB));if(el.hidden)return;
+  const head='<b>PC·폰 기록 이어 쓰기</b>';
+  if(HNMC.signedIn()){const t=HNMC.lastSyncAt(),d=t?new Date(t):null;
+    el.innerHTML=`${head}<p class="note">${esc(HNMC.user.email||'구글 계정')} · ${d?`마지막으로 맞춤 ${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`:'아직 맞추지 않음'}${HNMC.lastErr?` · ⚠ ${esc(HNMC.lastErr)}`:''}</p>
+      <div class="actions" style="grid-column:auto;margin:0"><button class="btn sm" id="clNow">지금 맞추기</button><button class="btn sm" id="clOut">이어 쓰기 끄기</button></div>`;
+    $('clNow').onclick=e=>{e.currentTarget.disabled=true;cloudSyncNow(true)};
+    $('clOut').onclick=()=>{openSheet('이어 쓰기를 끌까요?','<p class="note">이 기기는 클라우드와 더 맞추지 않아요. 이 기기와 클라우드에 있는 기록은 그대로 남아요.</p><div class="row" style="gap:8px"><button class="btn primary" id="clOutGo">끄기</button><button class="btn" id="clOutNo">취소</button></div><p class="note" style="margin-top:14px">클라우드에 올린 기록까지 지우려면 아래를 누르세요. 다른 기기에서도 더는 받을 수 없어요.</p><button class="btn sm" id="clWipe" style="align-self:flex-start">클라우드 기록도 지우고 끄기</button>');
+      $('clOutNo').onclick=closeSheet;$('clOutGo').onclick=()=>{track('cloud_out');cloudOut();closeSheet();renderCloud();toast('이어 쓰기를 껐어요')};
+      $('clWipe').onclick=async e=>{e.currentTarget.disabled=true;track('cloud_wipe');try{await HNMC.wipe();cloudOut();closeSheet();renderCloud();toast('클라우드 기록을 지웠어요. 이 기기 기록은 그대로예요')}catch(err){e.currentTarget.disabled=false;toast((err&&err.message)||'지우지 못했어요')}}};
+    return}
+  const can=cloudCanLogin();
+  el.innerHTML=`${head}<p class="note">구글 계정으로 로그인하면 체크·스터디 기록·AI 면접 결과가 PC 웹과 휴대폰 앱에서 이어져요. 인명부·동아리 암호·네이버 로그인은 올리지 않아요.${HNMC.lastErr?` <b>⚠ ${esc(HNMC.lastErr)}</b>`:''}${WEB?' PC 크롬에서는 주소창 오른쪽 설치 아이콘으로 앱처럼 쓸 수 있어요.':''}</p>
+    ${can?'<button class="btn sm acc" id="clIn" style="align-self:flex-start">구글로 로그인</button>':`<p class="note">${app?'앱을 새 버전으로 업데이트하면 쓸 수 있어요':'준비 중이에요'}</p>`}`;
+  if(can)$('clIn').onclick=e=>cloudLogin(e.currentTarget)}
+function nativeGoogle(){return new Promise(res=>{const id='g'+Date.now();let tm=0;
+  const f=e=>{const d=e.data;if(e.source!==window||!d||d.type!=='hnm-google'||d.id!==id)return;window.removeEventListener('message',f);clearTimeout(tm);res(d)};
+  window.addEventListener('message',f);tm=setTimeout(()=>{window.removeEventListener('message',f);res({ok:false,msg:'로그인 응답이 없어요'})},180000);
+  try{HnmNative.googleSignIn(id,CLOUD_CFG.webClientId||'')}catch(_){window.removeEventListener('message',f);clearTimeout(tm);res({ok:false,msg:'로그인 창을 열지 못했어요'})}})}
+async function cloudLogin(btn){btn.disabled=true;track('cloud_login',hasCap('googleSignIn')?'app':'web');
+  try{
+    if(HNMC.emu){const em=HNMC.emu.email||prompt('시험용 이메일');if(!em)return;await HNMC.signInWithGoogleIdToken(HNMC.emuIdToken(em))}
+    else if(hasCap('googleSignIn')){const r=await nativeGoogle();if(!r.ok||!r.idToken){toast(r.msg||'구글 로그인을 마치지 못했어요');return}await HNMC.signInWithGoogleIdToken(r.idToken)}
+    else{const u=HNMC.webLoginUrl();if(u){location.href=u;return}toast('웹 로그인 설정이 아직 없어요');return}
+    toast('로그인했어요. 기록을 맞추는 중…');await cloudSyncNow(true)}
+  catch(e){toast((e&&e.message)||'구글 로그인을 마치지 못했어요')}
+  finally{btn.disabled=false;renderCloud()}}
+async function cloudSyncNow(manual){const ok=await HNMC.sync();renderCloud();if(manual)toast(ok?'PC·폰 기록을 맞췄어요':(HNMC.lastErr||'기록을 맞추지 못했어요'));return ok}
+if(CLOUD_ON){
+  (async()=>{try{if(WEB&&await HNMC.webLoginReturn())toast('구글 로그인했어요. 기록을 맞추는 중…')}catch(e){toast((e&&e.message)||'구글 로그인을 마치지 못했어요')}
+    renderCloud();if(HNMC.signedIn())cloudSyncNow(cloudRet)})();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&HNMC.signedIn()&&Date.now()-HNMC.lastSyncAt()>60e3)cloudSyncNow(false)});
+  setInterval(()=>{if(document.visibilityState==='visible'&&HNMC.signedIn())cloudSyncNow(false)},5*60e3);
+}else renderCloud();
+
 renderAll();renderCm();renderSpNote();loadEc();renderRec();
 initMemberAndTelemetry();
 loadConfig();
-const h=location.hash.replace('#','');go(TABS.includes(h)?h:'week');
+const h=location.hash.replace('#','');go(cloudRet?'rec':TABS.includes(h)?h:'week');
 setInterval(()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))renderWeek()},60000);
 })();
 </script>
